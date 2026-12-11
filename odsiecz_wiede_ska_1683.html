@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Odsiecz Wiedeńska 1683 — Strategia Retro 90s</title>
+  <!-- Pikselowa czcionka wspierająca polskie znaki diakrytyczne -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================================
+       STYLIZACJA RETRO LAT 90. (SETTLERS II / WARCRAFT II / SVGA BEVEL UI)
+       ========================================================================== */
+    :root {
+      --stone-dark: #252729;
+      --stone-mid: #43474b;
+      --stone-light: #6a7076;
+      --stone-highlight: #979fa6;
+      --gold-dark: #6e4e11;
+      --gold-mid: #b8861e;
+      --gold-light: #f2c94c;
+      --crimson-dark: #4f0e13;
+      --crimson-mid: #8f1d26;
+      --crimson-light: #c9323e;
+      --wood-dark: #2e1a0f;
+      --wood-mid: #4f2f1c;
+      --wood-light: #75482c;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      background-color: #141618;
+      background-image:
+        radial-gradient(circle at 50% 25%, #272c30 0%, #101214 85%);
+      color: #f4ebd9;
+      font-family: 'VT323', monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    /* Główna rama gry w stylu kamienno-drewnianego interfejsu z lat 90. */
+    .retro-window {
+      width: 96vw;
+      max-width: 840px;
+      background: linear-gradient(180deg, var(--stone-mid) 0%, var(--stone-dark) 100%);
+      border: 4px solid #121314;
+      box-shadow:
+        inset 3px 3px 0px var(--stone-highlight),
+        inset -3px -3px 0px #191b1c,
+        0 14px 40px rgba(0, 0, 0, 0.85);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Górny pasek tytułowy i HUD (wynik, rekord) */
+    .hud-bar {
+      background: linear-gradient(180deg, var(--wood-mid) 0%, var(--wood-dark) 100%);
+      border: 3px solid #160c07;
+      box-shadow:
+        inset 2px 2px 0px var(--wood-light),
+        inset -2px -2px 0px #1b0f08;
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .game-title {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(11px, 2.2vw, 16px);
+      color: var(--gold-light);
+      text-shadow: 2px 2px 0px #2b1803, -1px -1px 0px #000;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .crest-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      background: var(--crimson-mid);
+      border: 2px solid var(--gold-light);
+      box-shadow: inset 1px 1px 0 var(--crimson-light);
+      color: #fff;
+      font-size: 13px;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .stat-box {
+      background: #141210;
+      border: 2px solid var(--gold-dark);
+      box-shadow:
+        inset 2px 2px 0px #070605,
+        inset -1px -1px 0px var(--gold-mid);
+      padding: 4px 10px;
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(10px, 1.8vw, 13px);
+      color: #e8dec8;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-value {
+      color: #5ef272;
+      text-shadow: 0 0 6px rgba(94, 242, 114, 0.35);
+    }
+
+    .stat-value.best {
+      color: var(--gold-light);
+      text-shadow: none;
+    }
+
+    /* Kontener centralnej planszy gry */
+    .viewport-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 800 / 560;
+      background: #1b2e14;
+      border: 4px solid #141517;
+      box-shadow:
+        inset 3px 3px 0px #101213,
+        inset -3px -3px 0px var(--stone-light);
+      overflow: hidden;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Delikatny efekt skanlinii CRT opcjonalny wizualnie */
+    .crt-overlay {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%,
+        rgba(0, 0, 0, 0.14) 50%
+      );
+      background-size: 100% 4px;
+      z-index: 2;
+    }
+
+    /* Dolny panel menu z przyciskiem "Uruchom" oraz sterowaniem */
+    .bottom-menu {
+      background: linear-gradient(180deg, #383c40 0%, #232629 100%);
+      border: 3px solid #111314;
+      box-shadow:
+        inset 2px 2px 0px var(--stone-light),
+        inset -2px -2px 0px #151718;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .controls-hint {
+      font-size: clamp(16px, 2.5vw, 20px);
+      color: #cfd6dc;
+      text-shadow: 1px 1px 0 #000;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .key-cap {
+      display: inline-block;
+      padding: 1px 7px;
+      background: #4e5358;
+      border: 2px solid #181a1c;
+      box-shadow: inset 1px 1px 0 #8a9199, inset -1px -1px 0 #26292c;
+      color: #fff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 10px;
+    }
+
+    /* Klasyczne fazowane przyciski 3D z lat 90. */
+    .btn-90s {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(11px, 2vw, 14px);
+      padding: 11px 18px;
+      cursor: pointer;
+      color: #fff7e0;
+      text-shadow: 2px 2px 0px #1a0b05;
+      background: linear-gradient(180deg, var(--crimson-light) 0%, var(--crimson-mid) 55%, var(--crimson-dark) 100%);
+      border: 3px solid #140507;
+      box-shadow:
+        inset 2px 2px 0px #f27983,
+        inset -2px -2px 0px #36070b,
+        0 3px 0 #0d0e0f;
+      transition: transform 0.05s steps(2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-90s:hover {
+      filter: brightness(1.1);
+    }
+
+    .btn-90s:active, .btn-90s.pressed {
+      transform: translateY(2px);
+      box-shadow:
+        inset 2px 2px 0px #36070b,
+        inset -2px -2px 0px #f27983,
+        0 1px 0 #0d0e0f;
+    }
+
+    .btn-90s.stone {
+      background: linear-gradient(180deg, #636970 0%, #44484d 55%, #2b2e31 100%);
+      border-color: #121314;
+      box-shadow:
+        inset 2px 2px 0px #9aa1a8,
+        inset -2px -2px 0px #1c1e20,
+        0 3px 0 #0d0e0f;
+      padding: 10px 14px;
+      font-size: 12px;
+    }
+
+    .btn-90s.stone:active, .btn-90s.stone.pressed {
+      box-shadow:
+        inset 2px 2px 0px #1c1e20,
+        inset -2px -2px 0px #9aa1a8,
+        0 1px 0 #0d0e0f;
+    }
+
+    .btn-90s.gold {
+      background: linear-gradient(180deg, #e0ad38 0%, #a87816 55%, #694908 100%);
+      border-color: #1f1402;
+      box-shadow:
+        inset 2px 2px 0px #ffe28a,
+        inset -2px -2px 0px #422d04,
+        0 3px 0 #0d0e0f;
+      color: #fffbe8;
+    }
+
+    .action-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .touch-arrows {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    @media (max-width: 620px) {
+      .retro-window {
+        padding: 6px;
+        gap: 6px;
+      }
+      .hud-bar, .bottom-menu {
+        padding: 7px 9px;
+      }
+      .controls-hint {
+        display: none;
+      }
+      .action-cluster {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Główna rama aplikacji w stylu gier strategicznych z lat 90. -->
+  <main class="retro-window" role="application" aria-label="Gra Odsiecz Wiedeńska 1683">
+    
+    <!-- Górny panel HUD -->
+    <header class="hud-bar">
+      <div class="game-title">
+        <span class="crest-badge" aria-hidden="true">⚔</span>
+        <span>ODSIECZ WIEDEŃSKA 1683</span>
+      </div>
+      <div class="hud-stats">
+        <div class="stat-box" title="Pokonani wojownicy">
+          <span>PUNKTY:</span>
+          <span id="scoreDisplay" class="stat-value">0</span>
+        </div>
+        <div class="stat-box" title="Najlepszy wynik">
+          <span>REKORD:</span>
+          <span id="bestDisplay" class="stat-value best">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Centralna plansza gry -->
+    <section class="viewport-frame">
+      <canvas id="gameCanvas" width="800" height="560"></canvas>
+      <div class="crt-overlay"></div>
+    </section>
+
+    <!-- Dolne menu z przyciskiem "Uruchom", sterowaniem oraz dźwiękiem -->
+    <footer class="bottom-menu">
+      <div class="controls-hint">
+        <span>Jazda:</span>
+        <span class="key-cap">◄</span>
+        <span class="key-cap">►</span>
+      </div>
+
+      <div class="action-cluster">
+        <!-- Przyciski kierunkowe przydatne na ekranach dotykowych oraz przy klikaniu myszą -->
+        <div class="touch-arrows">
+          <button type="button" id="btnLeft" class="btn-90s stone" aria-label="Jedź w lewo">◄</button>
+          <button type="button" id="btnRight" class="btn-90s stone" aria-label="Jedź w prawo">►</button>
+        </div>
+
+        <!-- Główny przycisk uruchamiający rozgrywkę -->
+        <button type="button" id="startBtn" class="btn-90s gold">▶ URUCHOM</button>
+
+        <!-- Przełącznik dźwięku 8-bit -->
+        <button type="button" id="soundBtn" class="btn-90s stone" title="Włącz/Wyłącz dźwięk">🔊</button>
+      </div>
+    </footer>
+
+  </main>
+
+  <script>
+    /**
+     * =========================================================================
+     * ODSIECZ WIEDEŃSKA 1683 — SILNIK GRY RETRO 2D (HTML5 CANVAS + WEB AUDIO)
+     * =========================================================================
+     * Architektura:
+     * 1. RetroAudio: Proceduralny syntezator 8-bit (Sound Blaster / PC Speaker).
+     * 2. PixelSprites: Generator tekstur i animowanych sprite'ów pixel-art na
+     *    offscreen canvasach (tło Wzgórz Kahlenberg, mury "Wiedeń", Jan III
+     *    Sobieski na koniu w 4 klatkach galopu, tureccy wojownicy w 4 klatkach
+     *    marszu oraz pixel-artowa trupia czaszka).
+     * 3. GameEngine: Pętla logiki gry, fizyka ruchu, maksymalnie 3 przeciwników
+     *    jednocześnie, detekcja kolizji, system cząsteczek i renderowanie.
+     */
+
+    (function () {
+      'use strict';
+
+      // Stałe rozdzielczości logicznej planszy (klasyczne SVGA 800x560)
+      const LOGIC_W = 800;
+      const LOGIC_H = 560;
+      const WALL_TOP_Y = 472; // Górna krawędź murów Wiednia (linia obrony)
+      const PLAYER_Y = 424;   // Pozycja pionowa Jana III Sobieskiego tuż nad murami
+      const MAX_ENEMIES = 3;  // Maksymalnie trzech tureckich wojowników na ekranie
+
+      // Elementy DOM
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const startBtn = document.getElementById('startBtn');
+      const btnLeft = document.getElementById('btnLeft');
+      const btnRight = document.getElementById('btnRight');
+      const soundBtn = document.getElementById('soundBtn');
+      const scoreDisplay = document.getElementById('scoreDisplay');
+      const bestDisplay = document.getElementById('bestDisplay');
+
+      // Wyłączenie wygładzania dla ostrego efektu pixel-art
+      ctx.imageSmoothingEnabled = false;
+
+      // =======================================================================
+      // 1. MODUŁ DŹWIĘKOWY RETRO (WEB AUDIO API — BEZ ZEWNĘTRZNYCH PLIKÓW)
+      // =======================================================================
+      class RetroAudio {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.gallopTimer = 0;
+        }
+
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          return this.muted;
+        }
+
+        playTone(freq, duration, type = 'square', volume = 0.08, delay = 0) {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+
+          try {
+            const now = this.ctx.currentTime + delay;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+
+            gain.gain.setValueAtTime(volume, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+
+            osc.start(now);
+            osc.stop(now + duration);
+          } catch (e) {
+            // Ignoruj ewentualne ograniczenia autoodtwarzania
+          }
+        }
+
+        playStartFanfare() {
+          // Krótka husarska fanfara startowa
+          const notes = [
+            { f: 392.00, d: 0.11, t: 0.00 }, // G4
+            { f: 493.88, d: 0.11, t: 0.11 }, // B4
+            { f: 587.33, d: 0.11, t: 0.22 }, // D5
+            { f: 783.99, d: 0.28, t: 0.33 }  // G5
+          ];
+          notes.forEach(n => this.playTone(n.f, n.d, 'square', 0.08, n.t));
+        }
+
+        playHitScore() {
+          // Dźwięk cięcia szabli i zdobycia punktu
+          this.playTone(523.25, 0.07, 'sawtooth', 0.09, 0.00);
+          this.playTone(783.99, 0.09, 'square', 0.09, 0.05);
+          this.playTone(1046.50, 0.14, 'square', 0.08, 0.11);
+        }
+
+        playGallopStep(dt) {
+          this.gallopTimer -= dt;
+          if (this.gallopTimer <= 0) {
+            this.gallopTimer = 0.19;
+            this.playTone(95, 0.045, 'triangle', 0.05, 0);
+            this.playTone(72, 0.045, 'triangle', 0.04, 0.06);
+          }
+        }
+
+        playGameOver() {
+          // Ponury marsz porażki w stylu 8-bit
+          const notes = [
+            { f: 311.13, d: 0.22, t: 0.00 },
+            { f: 293.66, d: 0.22, t: 0.24 },
+            { f: 277.18, d: 0.22, t: 0.48 },
+            { f: 261.63, d: 0.55, t: 0.72 }
+          ];
+          notes.forEach(n => this.playTone(n.f, n.d, 'sawtooth', 0.09, n.t));
+        }
+      }
+
+      const audio = new RetroAudio();
+
+      // =======================================================================
+      // 2. GENERATOR GRAFIKI PIXEL-ART LAT 90. (OFFSCREEN CANVASES)
+      // =======================================================================
+      function createOffscreen(w, h) {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const cctx = c.getContext('2d');
+        cctx.imageSmoothingEnabled = false;
+        return { canvas: c, ctx: cctx };
+      }
+
+      // Deterministyczny generator pseudolosowy dla spójnej tekstury trawy i murów
+      function mulberry32(seed) {
+        return function () {
+          let t = (seed += 0x6d2b79f5);
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      /**
+       * Buduje statyczne tło planszy (Wzgórza Kahlenberg, zielone pola trawy,
+       * polne trakty, kępki trawy, kamienie) oraz mury średniowiecznego miasta
+       * podpisane "Wiedeń" przy dolnej krawędzi.
+       */
+      function buildBattlefieldBackground() {
+        const { canvas: bg, ctx: g } = createOffscreen(LOGIC_W, LOGIC_H);
+        const rand = mulberry32(1683);
+
+        // 1. Bazowa zieleń łąk pod Wiedniem (paleta VGA lat 90.)
+        g.fillStyle = '#3b6e24';
+        g.fillRect(0, 0, LOGIC_W, WALL_TOP_Y);
+
+        // Pasy głębi i subtelne cieniowanie wzgórz Wzgórza Kahlenberg
+        const hillBands = [
+          { y: 0, h: 55, color: '#2f591c' },
+          { y: 55, h: 75, color: '#366621' },
+          { y: 130, h: 120, color: '#3e7326' },
+          { y: 250, h: 130, color: '#457d2b' },
+          { y: 380, h: 95, color: '#3c6e25' }
+        ];
+        hillBands.forEach(b => {
+          g.fillStyle = b.color;
+          g.fillRect(0, b.y, LOGIC_W, b.h);
+        });
+
+        // Pikselowe łaty jaśniejszej i ciemniejszej darni (dithering w stylu Settlers II)
+        for (let i = 0; i < 420; i++) {
+          const px = Math.floor(rand() * (LOGIC_W / 4)) * 4;
+          const py = Math.floor(rand() * (WALL_TOP_Y / 4)) * 4;
+          const pw = (2 + Math.floor(rand() * 5)) * 4;
+          const ph = (1 + Math.floor(rand() * 3)) * 4;
+          g.fillStyle = rand() > 0.5 ? '#4c8730' : '#315c1d';
+          g.fillRect(px, py, pw, ph);
+        }
+
+        // Polny trakt prowadzący od Wzgórz Kahlenberg ku bramie Wiednia
+        for (let y = 0; y < WALL_TOP_Y; y += 4) {
+          const wave = Math.sin(y * 0.016) * 42 + Math.cos(y * 0.007) * 18;
+          const roadCenter = LOGIC_W * 0.5 + wave;
+          const roadHalfW = 26 + Math.sin(y * 0.02) * 5;
+
+          // Obrzeże traktu
+          g.fillStyle = '#5c4d2e';
+          g.fillRect(Math.floor((roadCenter - roadHalfW - 4) / 2) * 2, y, Math.floor((roadHalfW * 2 + 8) / 2) * 2, 4);
+
+          // Środek ubitej drogi
+          g.fillStyle = '#7d6840';
+          g.fillRect(Math.floor((roadCenter - roadHalfW) / 2) * 2, y, Math.floor((roadHalfW * 2) / 2) * 2, 4);
+
+          // Koleiny i kamyczki na drodze
+          if (rand() > 0.35) {
+            g.fillStyle = '#947d50';
+            g.fillRect(Math.floor((roadCenter - 10 + rand() * 20) / 2) * 2, y, 4, 2);
+          }
+        }
+
+        // Kępki trawy, polne kwiaty i głazy narzutowe na polu bitwy
+        for (let i = 0; i < 240; i++) {
+          const tx = Math.floor(rand() * (LOGIC_W - 16)) + 8;
+          const ty = Math.floor(rand() * (WALL_TOP_Y - 24)) + 10;
+
+          // Kępka trawy (3 pikselowe źdźbła)
+          g.fillStyle = '#254715';
+          g.fillRect(tx, ty + 2, 6, 2);
+          g.fillStyle = '#68ad42';
+          g.fillRect(tx, ty - 2, 2, 4);
+          g.fillRect(tx + 2, ty - 4, 2, 6);
+          g.fillRect(tx + 4, ty - 1, 2, 3);
+
+          // Drobne polne kwiaty (białe, żółte, czerwone)
+          if (rand() > 0.72) {
+            const fColors = ['#f5e960', '#ffffff', '#e85d5d'];
+            g.fillStyle = fColors[Math.floor(rand() * fColors.length)];
+            g.fillRect(tx + 6, ty, 2, 2);
+          }
+        }
+
+        // Kilka małych kamieni i krzewów dla klimatu RTS z lat 90.
+        for (let i = 0; i < 26; i++) {
+          const rx = Math.floor(rand() * (LOGIC_W - 40)) + 20;
+          const ry = Math.floor(rand() * (WALL_TOP_Y - 50)) + 20;
+          // Cień kamienia
+          g.fillStyle = '#213d14';
+          g.fillRect(rx - 2, ry + 4, 12, 4);
+          // Kamień
+          g.fillStyle = '#6c7378';
+          g.fillRect(rx, ry, 8, 6);
+          g.fillStyle = '#9ba3a8';
+          g.fillRect(rx, ry, 6, 2);
+        }
+
+        // =====================================================================
+        // MURY ŚREDNIOWIECZNEGO MIASTA "WIEDEŃ" PRZY DOLNEJ KRAWĘDZI PLANSZY
+        // =====================================================================
+        const wallY = WALL_TOP_Y;
+        const wallH = LOGIC_H - wallY; // 88px wysokości murów
+
+        // Cień rzucany przez mury na trawę tuż przed nimi
+        g.fillStyle = '#234215';
+        g.fillRect(0, wallY - 4, LOGIC_W, 4);
+
+        // Blanki (krenelaż) na szczycie muru miejskiego
+        const merlonW = 18;
+        const merlonGap = 12;
+        for (let x = 0; x < LOGIC_W; x += merlonW + merlonGap) {
+          // Korpus blanki
+          g.fillStyle = '#6e7378';
+          g.fillRect(x, wallY, merlonW, 12);
+          // Górne światło
+          g.fillStyle = '#9da3a8';
+          g.fillRect(x, wallY, merlonW, 3);
+          // Cień boczny
+          g.fillStyle = '#43474a';
+          g.fillRect(x + merlonW - 3, wallY, 3, 12);
+          // Prześwit między blankami
+          g.fillStyle = '#2f3236';
+          g.fillRect(x + merlonW, wallY + 4, merlonGap, 8);
+        }
+
+        // Gzyms pod blankami
+        g.fillStyle = '#8b9196';
+        g.fillRect(0, wallY + 12, LOGIC_W, 4);
+        g.fillStyle = '#383b3e';
+        g.fillRect(0, wallY + 16, LOGIC_W, 3);
+
+        // Główny korpus kamiennego muru obronnego
+        g.fillStyle = '#5c6166';
+        g.fillRect(0, wallY + 19, LOGIC_W, wallH - 19);
+
+        // Rysowanie ciosanych bloków kamiennych (cegieł fortecznych)
+        const brickH = 10;
+        const brickW = 24;
+        for (let row = 0; row < 7; row++) {
+          const by = wallY + 19 + row * brickH;
+          const offset = (row % 2) * (brickW / 2);
+          for (let bx = -brickW; bx < LOGIC_W + brickW; bx += brickW) {
+            const xPos = bx + offset;
+            // Odcień pojedynczego głazu
+            const shade = rand();
+            g.fillStyle = shade > 0.65 ? '#696e73' : shade < 0.3 ? '#4f5459' : '#5c6166';
+            g.fillRect(xPos + 1, by + 1, brickW - 2, brickH - 2);
+            // Jasna krawędź górno-lewa
+            g.fillStyle = '#7e848a';
+            g.fillRect(xPos + 1, by + 1, brickW - 2, 1);
+            // Ciemna zaprawa
+            g.fillStyle = '#34373b';
+            g.fillRect(xPos, by, brickW, 1);
+            g.fillRect(xPos, by, 1, brickH);
+          }
+        }
+
+        // Baszty narożne i środkowe z czerwonymi dachami i chorągwiami
+        const towers = [14, LOGIC_W - 74];
+        towers.forEach(tx => {
+          // Korpus baszty
+          g.fillStyle = '#53585c';
+          g.fillRect(tx, wallY - 12, 60, wallH + 12);
+          g.fillStyle = '#7c8287';
+          g.fillRect(tx, wallY - 12, 4, wallH + 12);
+          g.fillStyle = '#34373a';
+          g.fillRect(tx + 56, wallY - 12, 4, wallH + 12);
+
+          // Blanki baszty
+          for (let mx = tx; mx < tx + 60; mx += 15) {
+            g.fillStyle = '#8b9196';
+            g.fillRect(mx, wallY - 18, 10, 6);
+          }
+
+          // Strzelnice w baszcie
+          g.fillStyle = '#1b1d1f';
+          g.fillRect(tx + 16, wallY + 10, 4, 14);
+          g.fillRect(tx + 40, wallY + 10, 4, 14);
+
+          // Chorągiew miejska Wiednia (czerwono-biała) na szczycie
+          g.fillStyle = '#d4af37';
+          g.fillRect(tx + 29, wallY - 36, 2, 18);
+          g.fillStyle = '#c92a2a';
+          g.fillRect(tx + 31, wallY - 35, 16, 5);
+          g.fillStyle = '#f8f9fa';
+          g.fillRect(tx + 31, wallY - 30, 16, 4);
+        });
+
+        // Centralna tablica kamienno-złota wbudowana w mur z napisem "Wiedeń"
+        const signW = 210;
+        const signH = 44;
+        const signX = Math.floor((LOGIC_W - signW) / 2);
+        const signY = wallY + 26;
+
+        // Cień tablicy
+        g.fillStyle = '#232528';
+        g.fillRect(signX - 3, signY - 3, signW + 6, signH + 6);
+
+        // Złota fazowana ramka tablicy
+        g.fillStyle = '#b8861e';
+        g.fillRect(signX, signY, signW, signH);
+        g.fillStyle = '#f2c94c';
+        g.fillRect(signX, signY, signW, 3);
+        g.fillRect(signX, signY, 3, signH);
+        g.fillStyle = '#5c4009';
+        g.fillRect(signX, signY + signH - 3, signW, 3);
+        g.fillRect(signX + signW - 3, signY, 3, signH);
+
+        // Wnętrze tabliczki (ciemny marmur/drewno)
+        g.fillStyle = '#241811';
+        g.fillRect(signX + 4, signY + 4, signW - 8, signH - 8);
+
+        // Nity w rogach tablicy
+        g.fillStyle = '#ffe082';
+        g.fillRect(signX + 7, signY + 7, 3, 3);
+        g.fillRect(signX + signW - 10, signY + 7, 3, 3);
+        g.fillRect(signX + 7, signY + signH - 10, 3, 3);
+        g.fillRect(signX + signW - 10, signY + signH - 10, 3, 3);
+
+        // Wyraźny podpis "Wiedeń" na murze miasta
+        g.font = 'bold 26px "VT323", monospace';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillStyle = '#000000';
+        g.fillText('Wiedeń', signX + signW / 2 + 2, signY + signH / 2 + 2);
+        g.fillStyle = '#ffd866';
+        g.fillText('Wiedeń', signX + signW / 2, signY + signH / 2);
+
+        return bg;
+      }
+
+      /**
+       * Generuje klatki animacji 2D dla Jana III Sobieskiego na koniu.
+       * Zwraca tablicę 4 klatek (0 = postój/krok 1, 1-3 = dynamiczny galop).
+       * Postać domyślnie skierowana jest w PRAWO (przy ruchu w lewo odbijana lustrzanie).
+       */
+      function buildSobieskiFrames() {
+        const frames = [];
+        const W = 68;
+        const H = 64;
+
+        for (let f = 0; f < 4; f++) {
+          const { canvas: c, ctx: g } = createOffscreen(W, H);
+
+          // Przesunięcie pionowe (sprężysty podskok w trakcie galopu)
+          const bounceY = (f === 1 || f === 3) ? -2 : (f === 2 ? -1 : 0);
+          const capeWave = (f % 2 === 0) ? 0 : 3;
+
+          // Cień pod koniem na trawie
+          g.fillStyle = 'rgba(18, 36, 10, 0.55)';
+          g.fillRect(14, 56, 40, 6);
+
+          // --- KOŃ (SIWY / BIAŁY RUMAK KRÓLEWSKI) ---
+          const hy = 28 + bounceY;
+
+          // Powiewający ogon konia
+          g.fillStyle = '#cfd6de';
+          g.fillRect(6, hy + 4 + capeWave, 7, 12);
+          g.fillStyle = '#9aa3ad';
+          g.fillRect(4, hy + 8 + capeWave, 5, 10);
+
+          // Nogi konia (4 klatki animacji kłusu/galopu)
+          g.fillStyle = '#dce2e8';
+          const legConfigs = [
+            // f = 0: postawa gotowości
+            [
+              { x: 18, y: hy + 16, w: 4, h: 12 },
+              { x: 25, y: hy + 16, w: 4, h: 12 },
+              { x: 39, y: hy + 16, w: 4, h: 12 },
+              { x: 46, y: hy + 16, w: 4, h: 12 }
+            ],
+            // f = 1: wykrok do przodu
+            [
+              { x: 13, y: hy + 15, w: 4, h: 11 },
+              { x: 23, y: hy + 16, w: 4, h: 12 },
+              { x: 43, y: hy + 14, w: 4, h: 10 },
+              { x: 51, y: hy + 12, w: 4, h: 10 }
+            ],
+            // f = 2: faza lotu / zebrania nóg
+            [
+              { x: 16, y: hy + 16, w: 4, h: 11 },
+              { x: 27, y: hy + 15, w: 4, h: 10 },
+              { x: 38, y: hy + 15, w: 4, h: 10 },
+              { x: 48, y: hy + 15, w: 4, h: 11 }
+            ],
+            // f = 3: wybicie
+            [
+              { x: 12, y: hy + 13, w: 4, h: 10 },
+              { x: 21, y: hy + 16, w: 4, h: 12 },
+              { x: 41, y: hy + 16, w: 4, h: 12 },
+              { x: 50, y: hy + 13, w: 4, h: 10 }
+            ]
+          ];
+
+          legConfigs[f].forEach(leg => {
+            g.fillStyle = '#e6ebf0';
+            g.fillRect(leg.x, leg.y, leg.w, leg.h);
+            // Ciemne kopyto
+            g.fillStyle = '#2c3034';
+            g.fillRect(leg.x, leg.y + leg.h, leg.w, 2);
+          });
+
+          // Tułów konia
+          g.fillStyle = '#f2f5f8';
+          g.fillRect(15, hy + 3, 36, 14);
+          // Cieniowanie brzucha i zadu
+          g.fillStyle = '#c5cdd6';
+          g.fillRect(15, hy + 13, 36, 4);
+          g.fillRect(15, hy + 4, 6, 10);
+
+          // Szyja i głowa konia (skierowana w prawo)
+          g.fillStyle = '#f2f5f8';
+          g.fillRect(43, hy - 8, 10, 14);
+          g.fillRect(48, hy - 11, 12, 8); // Łeb
+          g.fillStyle = '#d0d7de';
+          g.fillRect(56, hy - 7, 5, 4);  // Chrapy
+          // Oko i ucho konia
+          g.fillStyle = '#1a1c1e';
+          g.fillRect(52, hy - 9, 2, 2);
+          g.fillStyle = '#e6ebf0';
+          g.fillRect(48, hy - 14, 2, 3);
+
+          // Ozdobna uprząż królewska i czerwono-złoty czaprak
+          g.fillStyle = '#a81c24';
+          g.fillRect(21, hy + 3, 20, 11);
+          g.fillStyle = '#f2c94c';
+          g.fillRect(21, hy + 12, 20, 2);
+          g.fillRect(46, hy - 4, 9, 2); // Wodze
+
+          // --- KRÓL JAN III SOBIESKI ---
+          const ry = hy - 14;
+
+          // Karmazynowy płaszcz / kontusz powiewający za plecami
+          g.fillStyle = '#b81d27';
+          g.fillRect(10 - capeWave, ry + 5, 16, 13);
+          g.fillStyle = '#e0313c';
+          g.fillRect(12 - capeWave, ry + 5, 13, 4);
+          g.fillStyle = '#f2c94c';
+          g.fillRect(10 - capeWave, ry + 16, 16, 2);
+
+          // Tułów króla w zbroi karacenowej / kirysie
+          g.fillStyle = '#8b959e';
+          g.fillRect(26, ry + 4, 12, 13);
+          // Złote zdobienia zbroi
+          g.fillStyle = '#f2c94c';
+          g.fillRect(28, ry + 6, 8, 2);
+          g.fillRect(28, ry + 10, 8, 2);
+          // Karmazynowy pas szlachecki
+          g.fillStyle = '#c92a2a';
+          g.fillRect(26, ry + 14, 12, 3);
+
+          // Noga jeźdźca w strzemieniu (żółty/czerwony but husarski)
+          g.fillStyle = '#5c1419';
+          g.fillRect(30, ry + 17, 5, 10);
+          g.fillStyle = '#d99b26';
+          g.fillRect(30, ry + 24, 6, 3);
+
+          // Głowa Jana III Sobieskiego (twarz, sumiaste wąsy, szyszak z pióropuszem)
+          g.fillStyle = '#f2c6a0';
+          g.fillRect(28, ry - 4, 9, 8);
+          // Sumiaste polskie wąsy!
+          g.fillStyle = '#4a3321';
+          g.fillRect(32, ry + 1, 6, 2);
+          // Szyszak / hełm królewski ze złotym nosalem i piórem
+          g.fillStyle = '#adb5bd';
+          g.fillRect(27, ry - 8, 11, 5);
+          g.fillStyle = '#f2c94c';
+          g.fillRect(27, ry - 5, 11, 2);
+          // Pióropusz husarski / królewski
+          g.fillStyle = '#e0313c';
+          g.fillRect(24, ry - 13, 6, 6);
+          g.fillStyle = '#ffffff';
+          g.fillRect(22, ry - 15, 4, 4);
+
+          // Ramię z uniesioną szablą husarską
+          g.fillStyle = '#9aa3ad';
+          g.fillRect(36, ry + 5, 6, 5);
+          // Rękojeść szabli
+          g.fillStyle = '#f2c94c';
+          g.fillRect(41, ry + 3, 4, 4);
+          // Klinga zakrzywionej szabli błyszcząca w górze
+          g.fillStyle = '#e9ecef';
+          g.fillRect(43, ry - 8, 3, 12);
+          g.fillRect(45, ry - 13, 3, 6);
+          g.fillStyle = '#ffffff';
+          g.fillRect(44, ry - 11, 1, 12);
+
+          frames.push(c);
+        }
+
+        return frames;
+      }
+
+      /**
+       * Generuje klatki animacji marszu dla tureckiego wojownika (4 klatki).
+       * Tworzy kilka wariantów kolorystycznych kaftanów (szkarłatny, turkusowy, purpurowy)
+       * dla urozmaicenia armii osmańskiej.
+       */
+      function buildTurkishWarriorFrames(robeMain, robeDark, turbanColor) {
+        const frames = [];
+        const W = 44;
+        const H = 52;
+
+        for (let f = 0; f < 4; f++) {
+          const { canvas: c, ctx: g } = createOffscreen(W, H);
+
+          // Kołysanie sylwetki podczas marszu
+          const swayX = (f === 1) ? -1 : (f === 3 ? 1 : 0);
+          const bobY = (f % 2 === 1) ? -1 : 0;
+
+          // Cień na trawie
+          g.fillStyle = 'rgba(18, 36, 10, 0.5)';
+          g.fillRect(10, 46, 24, 5);
+
+          // Animacja nóg (naprzemienny krok w dół)
+          const leftLegY = (f === 1) ? 35 : 38;
+          const rightLegY = (f === 3) ? 35 : 38;
+
+          // Szarawary i buty
+          g.fillStyle = '#e8dcc5';
+          g.fillRect(14 + swayX, leftLegY, 6, 8);
+          g.fillRect(24 + swayX, rightLegY, 6, 8);
+          g.fillStyle = '#4a2511';
+          g.fillRect(13 + swayX, leftLegY + 7, 7, 4);
+          g.fillRect(24 + swayX, rightLegY + 7, 7, 4);
+
+          // Kaftan / żupan wojownika
+          const by = 18 + bobY;
+          g.fillStyle = robeMain;
+          g.fillRect(12 + swayX, by, 20, 20);
+          g.fillStyle = robeDark;
+          g.fillRect(12 + swayX, by + 14, 20, 6);
+          // Złoty pas i obszycie kaftana
+          g.fillStyle = '#f2c94c';
+          g.fillRect(21 + swayX, by, 2, 14);
+          g.fillRect(12 + swayX, by + 12, 20, 3);
+
+          // Głowa i groźna broda
+          g.fillStyle = '#d9a077';
+          g.fillRect(16 + swayX, by - 9, 12, 9);
+          g.fillStyle = '#1f1712';
+          g.fillRect(17 + swayX, by - 3, 10, 4); // Broda
+          // Oczy
+          g.fillStyle = '#ffffff';
+          g.fillRect(18 + swayX, by - 6, 2, 2);
+          g.fillRect(24 + swayX, by - 6, 2, 2);
+
+          // Bogaty zawój / turban z klejnotem i półksiężycem
+          g.fillStyle = turbanColor;
+          g.fillRect(13 + swayX, by - 16, 18, 8);
+          g.fillRect(15 + swayX, by - 18, 14, 3);
+          g.fillStyle = '#d62828';
+          g.fillRect(20 + swayX, by - 15, 4, 4); // Rubin
+          g.fillStyle = '#ffd166';
+          g.fillRect(21 + swayX, by - 14, 2, 2);
+
+          // Okrągła tarcza (kałkan) po lewej stronie
+          g.fillStyle = '#8c5a2b';
+          g.fillRect(6 + swayX, by + 3, 8, 12);
+          g.fillStyle = '#f2c94c';
+          g.fillRect(9 + swayX, by + 7, 3, 4);
+
+          // Zakrzywiony jatagan / bułat w prawej dłoni (kołyszący się w marszu)
+          const swordY = by + 4 - bobY * 2;
+          g.fillStyle = '#f2c94c';
+          g.fillRect(32 + swayX, swordY + 4, 4, 3);
+          g.fillStyle = '#dee2e6';
+          g.fillRect(34 + swayX, swordY - 6, 3, 11);
+          g.fillRect(36 + swayX, swordY - 10, 3, 5);
+
+          frames.push(c);
+        }
+
+        return frames;
+      }
+
+      /**
+       * Generuje wyrazistą ikonę trupiej czaszki w stylu pixel-art lat 90.
+       * Wyświetlana po dotarciu Turka do murów Wiednia.
+       */
+      function buildPixelSkull() {
+        const { canvas: c, ctx: g } = createOffscreen(96, 96);
+
+        // Wzór pixel-art 16x16 skalowany 6x dla perfekcyjnego retro wyglądu
+        const grid = [
+          '....XXXXXXXX....',
+          '..XXXXXXXXXXXX..',
+          '.XXXXXXXXXXXXXX.',
+          '.XXXXXXXXXXXXXX.',
+          'XXXXXXXXXXXXXXXX',
+          'XXXXXXXXXXXXXXXX',
+          'XX...XXXXXX...XX',
+          'XX...XXXXXX...XX',
+          'XX...XXXXXX...XX',
+          'XXXXXXX..XXXXXXX',
+          '.XXXXX....XXXXX.',
+          '..XXXXXXXXXXXX..',
+          '...XXXXXXXXXX...',
+          '...XX.XX.XX.XX..',
+          '...XX.XX.XX.XX..',
+          '....XXXXXXXX....'
+        ];
+
+        const scale = 6;
+        for (let r = 0; r < 16; r++) {
+          for (let col = 0; col < 16; col++) {
+            const ch = grid[r][col];
+            if (ch === 'X') {
+              // Cień 3D pod pikselem czaszki
+              g.fillStyle = '#3b3734';
+              g.fillRect(col * scale + 2, r * scale + 2, scale, scale);
+
+              // Główny kolor kości
+              g.fillStyle = r < 4 ? '#f5efe6' : (r > 11 ? '#cfc6b8' : '#e6dec8');
+              g.fillRect(col * scale, r * scale, scale, scale);
+            }
+          }
+        }
+
+        // Czerwone, złowrogie iskierki w oczodołach w stylu gier z lat 90.
+        g.fillStyle = '#e0313c';
+        g.fillRect(4 * scale, 7 * scale, scale, scale);
+        g.fillRect(11 * scale, 7 * scale, scale, scale);
+
+        return c;
+      }
+
+      // Przygotowanie wszystkich zasobów graficznych
+      const bgCanvas = buildBattlefieldBackground();
+      const sobieskiFrames = buildSobieskiFrames();
+      const enemyVariants = [
+        buildTurkishWarriorFrames('#b51d29', '#730f17', '#f8f9fa'), // Szkarłatny janczar
+        buildTurkishWarriorFrames('#197185', '#0e4652', '#ffe066'), // Turkusowy spahis
+        buildTurkishWarriorFrames('#6b2d82', '#421952', '#f1f3f5')  // Purpurowy wojownik
+      ];
+      const skullSprite = buildPixelSkull();
+
+      // =======================================================================
+      // 3. STAN GRY I LOGIKA ROZGRYWKI
+      // =======================================================================
+      const STATE = {
+        TITLE: 'TITLE',
+        PLAYING: 'PLAYING',
+        GAMEOVER: 'GAMEOVER'
+      };
+
+      let currentState = STATE.TITLE;
+      let score = 0;
+      let bestScore = 0;
+
+      // Odczyt rekordu z localStorage (z bezpiecznym fallbackiem)
+      try {
+        const saved = localStorage.getItem('odsiecz_wiedenska_best');
+        if (saved) bestScore = parseInt(saved, 10) || 0;
+      } catch (e) {}
+      bestDisplay.textContent = bestScore;
+
+      // Obiekt gracza (Jan III Sobieski na koniu)
+      const player = {
+        x: LOGIC_W / 2,
+        y: PLAYER_Y,
+        width: 56,
+        height: 48,
+        speed: 340,        // px/s
+        dir: 1,            // 1 = w prawo, -1 = w lewo
+        moving: false,
+        animTimer: 0,
+        animFrame: 0
+      };
+
+      // Lista aktywnych tureckich wojowników (maksymalnie 3 na ekranie)
+      let enemies = [];
+      let spawnTimer = 0.4;
+
+      // Efekty cząsteczkowe (kurz spod kopyt, błysk cięcia szabli przy trafieniu)
+      let particles = [];
+      let floatingTexts = [];
+      let screenShake = 0;
+
+      // Stan klawiszy i przycisków ekranowych
+      const input = {
+        left: false,
+        right: false
+      };
+
+      /**
+       * Rozpoczyna nową rozgrywkę od zera.
+       */
+      function startGame() {
+        audio.init();
+        audio.playStartFanfare();
+
+        score = 0;
+        scoreDisplay.textContent = '0';
+
+        player.x = LOGIC_W / 2;
+        player.y = PLAYER_Y;
+        player.dir = 1;
+        player.moving = false;
+        player.animFrame = 0;
+        player.animTimer = 0;
+
+        enemies = [];
+        particles = [];
+        floatingTexts = [];
+        spawnTimer = 0.25;
+        screenShake = 0;
+
+        currentState = STATE.PLAYING;
+        startBtn.innerHTML = '↻ RESTART';
+
+        // Od razu pojawia się pierwszy przeciwnik na górze planszy
+        spawnEnemy();
+      }
+
+      /**
+       * Tworzy nowego tureckiego wojownika przy górnej krawędzi ekranu,
+       * o ile na planszy jest mniej niż 3 przeciwników.
+       */
+      function spawnEnemy() {
+        if (enemies.length >= MAX_ENEMIES) return;
+
+        const margin = 52;
+        let spawnX = margin + Math.random() * (LOGIC_W - margin * 2);
+
+        // Unikaj nakładania się nowo pojawiającego wojownika na już obecnego
+        for (let attempt = 0; attempt < 8; attempt++) {
+          const candidateX = margin + Math.random() * (LOGIC_W - margin * 2);
+          const tooClose = enemies.some(e => Math.abs(e.x - candidateX) < 64 && e.y < 90);
+          if (!tooClose) {
+            spawnX = candidateX;
+            break;
+          }
+        }
+
+        // Jednostajne tempo marszu w dół (lekko rosnące wraz ze zdobytymi punktami)
+        const baseSpeed = 95 + Math.min(score * 3.2, 115);
+        const variantIndex = Math.floor(Math.random() * enemyVariants.length);
+
+        enemies.push({
+          x: spawnX,
+          y: -36,
+          width: 34,
+          height: 44,
+          speed: baseSpeed,
+          variant: variantIndex,
+          animTimer: Math.random() * 0.3,
+          animFrame: 0
+        });
+      }
+
+      /**
+       * Generuje pikselowe cząsteczki (kurz lub iskry cięcia szabli).
+       */
+      function addParticles(x, y, color, count, speedScale = 1) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const spd = (25 + Math.random() * 85) * speedScale;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd,
+            size: Math.random() > 0.5 ? 4 : 3,
+            color,
+            life: 0.28 + Math.random() * 0.24,
+            maxLife: 0.52
+          });
+        }
+      }
+
+      /**
+       * Prosta detekcja kolizji prostokątów (AABB) z lekkim marginesem sprawiedliwości.
+       */
+      function checkCollision(a, b) {
+        const ax1 = a.x - a.width * 0.48;
+        const ax2 = a.x + a.width * 0.48;
+        const ay1 = a.y - a.height * 0.45;
+        const ay2 = a.y + a.height * 0.45;
+
+        const bx1 = b.x - b.width * 0.45;
+        const bx2 = b.x + b.width * 0.45;
+        const by1 = b.y - b.height * 0.45;
+        const by2 = b.y + b.height * 0.45;
+
+        return ax1 < bx2 && ax2 > bx1 && ay1 < by2 && ay2 > by1;
+      }
+
+      /**
+       * Aktualizacja stanu gry w każdej klatce.
+       */
+      function update(dt) {
+        if (screenShake > 0) {
+          screenShake = Math.max(0, screenShake - dt * 25);
+        }
+
+        // Aktualizacja cząsteczek i unoszących się punktów
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y -= 42 * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+
+        if (currentState !== STATE.PLAYING) return;
+
+        // 1. Sterowanie ruchem Jana III Sobieskiego (lewo / prawo)
+        let moveDir = 0;
+        if (input.left && !input.right) moveDir = -1;
+        else if (input.right && !input.left) moveDir = 1;
+
+        if (moveDir !== 0) {
+          player.dir = moveDir;
+          player.moving = true;
+          player.x += moveDir * player.speed * dt;
+
+          // Ograniczenie ruchu do szerokości planszy
+          const minX = 38;
+          const maxX = LOGIC_W - 38;
+          if (player.x < minX) player.x = minX;
+          if (player.x > maxX) player.x = maxX;
+
+          // Animacja galopu konia
+          player.animTimer += dt;
+          if (player.animTimer >= 0.085) {
+            player.animTimer = 0;
+            player.animFrame = (player.animFrame + 1) % 4;
+            // Drobny kurz spod kopyt
+            addParticles(player.x - player.dir * 18, player.y + 22, '#7d6840', 2, 0.45);
+          }
+
+          audio.playGallopStep(dt);
+        } else {
+          player.moving = false;
+          player.animFrame = 0;
+          player.animTimer = 0;
+        }
+
+        // 2. Pojawianie się tureckich wojowników (max 3 na ekranie)
+        if (enemies.length < MAX_ENEMIES) {
+          spawnTimer -= dt;
+          if (spawnTimer <= 0) {
+            spawnEnemy();
+            // Odstęp czasowy przed kolejnym przeciwnikiem
+            spawnTimer = Math.max(0.55, 1.35 - score * 0.03) + Math.random() * 0.6;
+          }
+        }
+
+        // 3. Ruch przeciwników prosto w dół oraz sprawdzanie kolizji
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const enemy = enemies[i];
+
+          // Jednostajny marsz prosto w dół
+          enemy.y += enemy.speed * dt;
+
+          // Animacja klatkowa marszu
+          enemy.animTimer += dt;
+          if (enemy.animTimer >= 0.14) {
+            enemy.animTimer = 0;
+            enemy.animFrame = (enemy.animFrame + 1) % 4;
+          }
+
+          // Sprawdzenie, czy Jan III Sobieski dotknął tureckiego wojownika
+          if (checkCollision(player, enemy)) {
+            // Turek znika, gracz zdobywa 1 punkt!
+            score += 1;
+            scoreDisplay.textContent = String(score);
+
+            if (score > bestScore) {
+              bestScore = score;
+              bestDisplay.textContent = String(bestScore);
+              try {
+                localStorage.setItem('odsiecz_wiedenska_best', String(bestScore));
+              } catch (e) {}
+            }
+
+            audio.playHitScore();
+            screenShake = 4;
+
+            // Efekt błysku szabli i napis "+1"
+            addParticles(enemy.x, enemy.y, '#ffd866', 12, 1.2);
+            addParticles(enemy.x, enemy.y, '#ffffff', 6, 0.9);
+            floatingTexts.push({
+              x: enemy.x,
+              y: enemy.y - 16,
+              text: '+1',
+              life: 0.75
+            });
+
+            enemies.splice(i, 1);
+            continue;
+          }
+
+          // Sprawdzenie, czy turecki wojownik dotarł do murów miasta "Wiedeń"
+          if (enemy.y + enemy.height * 0.45 >= WALL_TOP_Y) {
+            currentState = STATE.GAMEOVER;
+            screenShake = 8;
+            audio.playGameOver();
+            startBtn.innerHTML = '▶ URUCHOM';
+            break;
+          }
+        }
+      }
+
+      // =======================================================================
+      // 4. RENDEROWANIE PLANSZY, POSTACI ORAZ OKIEN DIALOGOWYCH LAT 90.
+      // =======================================================================
+      function drawBeveledBox(x, y, w, h, bgColor = '#2a241e') {
+        // Cień pod oknem
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+        ctx.fillRect(x + 6, y + 6, w, h);
+
+        // Zewnętrzna czarna ramka
+        ctx.fillStyle = '#120e0a';
+        ctx.fillRect(x - 4, y - 4, w + 8, h + 8);
+
+        // Fazowana złoto-kamienna obwódka w stylu Warcraft II / Settlers II
+        ctx.fillStyle = '#b8861e';
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = '#f2c94c';
+        ctx.fillRect(x, y, w, 3);
+        ctx.fillRect(x, y, 3, h);
+        ctx.fillStyle = '#5c4009';
+        ctx.fillRect(x, y + h - 3, w, 3);
+        ctx.fillRect(x + w - 3, y, 3, h);
+
+        // Wnętrze okna
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(x + 5, y + 5, w - 10, h - 10);
+      }
+
+      function render() {
+        ctx.save();
+
+        // Lekkie drżenie ekranu przy uderzeniu
+        if (screenShake > 0) {
+          const sx = Math.round((Math.random() - 0.5) * screenShake);
+          const sy = Math.round((Math.random() - 0.5) * screenShake);
+          ctx.translate(sx, sy);
+        }
+
+        // 1. Tło: zielone pola trawy oraz mury miasta "Wiedeń"
+        ctx.drawImage(bgCanvas, 0, 0);
+
+        // 2. Tureccy wojownicy maszerujący z góry w dół
+        enemies.forEach(enemy => {
+          const sprite = enemyVariants[enemy.variant][enemy.animFrame];
+          const drawX = Math.round(enemy.x - sprite.width / 2);
+          const drawY = Math.round(enemy.y - sprite.height / 2);
+          ctx.drawImage(sprite, drawX, drawY);
+        });
+
+        // 3. Jan III Sobieski na koniu przy dolnej krawędzi trawy nad murami
+        const playerSprite = sobieskiFrames[player.animFrame];
+        ctx.save();
+        ctx.translate(Math.round(player.x), Math.round(player.y));
+        if (player.dir === -1) {
+          ctx.scale(-1, 1); // Lustrzane odbicie podczas jazdy w lewo
+        }
+        ctx.drawImage(
+          playerSprite,
+          Math.round(-playerSprite.width / 2),
+          Math.round(-playerSprite.height / 2)
+        );
+        ctx.restore();
+
+        // 4. Cząsteczki (kurz spod kopyt, błyski szabli)
+        particles.forEach(p => {
+          ctx.fillStyle = p.color;
+          ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+        });
+
+        // 5. Unoszące się punkty "+1"
+        floatingTexts.forEach(ft => {
+          ctx.font = 'bold 16px "Press Start 2P", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#000000';
+          ctx.fillText(ft.text, Math.round(ft.x) + 2, Math.round(ft.y) + 2);
+          ctx.fillStyle = '#7dff8b';
+          ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y));
+        });
+
+        // 6. Ekran powitalny przed wciśnięciem "Uruchom"
+        if (currentState === STATE.TITLE) {
+          ctx.fillStyle = 'rgba(10, 14, 10, 0.45)';
+          ctx.fillRect(0, 0, LOGIC_W, WALL_TOP_Y);
+
+          const boxW = 540;
+          const boxH = 220;
+          const bx = (LOGIC_W - boxW) / 2;
+          const by = (WALL_TOP_Y - boxH) / 2;
+          drawBeveledBox(bx, by, boxW, boxH, '#241a12');
+
+          ctx.textAlign = 'center';
+          ctx.font = '20px "Press Start 2P", monospace';
+          ctx.fillStyle = '#000';
+          ctx.fillText('OBRONA WIEDNIA 1683', LOGIC_W / 2 + 2, by + 48 + 2);
+          ctx.fillStyle = '#f2c94c';
+          ctx.fillText('OBRONA WIEDNIA 1683', LOGIC_W / 2, by + 48);
+
+          ctx.font = '22px "VT323", monospace';
+          ctx.fillStyle = '#efe6d5';
+          ctx.fillText('Poprowadź szarżę Króla Jana III Sobieskiego!', LOGIC_W / 2, by + 92);
+          ctx.fillText('Użyj strzałek ◄ ►, aby rozbić nadciągających wojowników,', LOGIC_W / 2, by + 122);
+          ctx.fillText('zanim dotrą do murów miasta Wiedeń.', LOGIC_W / 2, by + 148);
+
+          ctx.font = '13px "Press Start 2P", monospace';
+          ctx.fillStyle = '#7dff8b';
+          ctx.fillText('KLIKNIJ "URUCHOM" NA DOLE EKRANU', LOGIC_W / 2, by + 190);
+        }
+
+        // 7. Ekran porażki ("przegrałeś" + ikona trupiej czaszki w stylu lat 90.)
+        if (currentState === STATE.GAMEOVER) {
+          ctx.fillStyle = 'rgba(28, 6, 8, 0.58)';
+          ctx.fillRect(0, 0, LOGIC_W, LOGIC_H);
+
+          const boxW = 460;
+          const boxH = 295;
+          const bx = (LOGIC_W - boxW) / 2;
+          const by = (LOGIC_H - boxH) / 2 - 10;
+          drawBeveledBox(bx, by, boxW, boxH, '#1f1012');
+
+          // Duża ikona trupiej czaszki w stylu pixel-art
+          ctx.drawImage(
+            skullSprite,
+            Math.round(LOGIC_W / 2 - skullSprite.width / 2),
+            Math.round(by + 22)
+          );
+
+          // Wyraźny komunikat "przegrałeś"
+          ctx.textAlign = 'center';
+          ctx.font = '28px "Press Start 2P", monospace';
+          ctx.fillStyle = '#000000';
+          ctx.fillText('przegrałeś', LOGIC_W / 2 + 3, by + 162 + 3);
+          ctx.fillStyle = '#ff4d5a';
+          ctx.fillText('przegrałeś', LOGIC_W / 2, by + 162);
+
+          ctx.font = '23px "VT323", monospace';
+          ctx.fillStyle = '#f2e6d8';
+          ctx.fillText('Wojownik osmański dotarł do murów Wiednia!', LOGIC_W / 2, by + 198);
+
+          ctx.font = '14px "Press Start 2P", monospace';
+          ctx.fillStyle = '#f2c94c';
+          ctx.fillText(`ZDOBYTE PUNKTY: ${score}`, LOGIC_W / 2, by + 234);
+
+          ctx.font = '11px "Press Start 2P", monospace';
+          ctx.fillStyle = '#b8c0c8';
+          ctx.fillText('Naciśnij "URUCHOM", aby zagrać ponownie', LOGIC_W / 2, by + 268);
+        }
+
+        ctx.restore();
+      }
+
+      // =======================================================================
+      // 5. OBSŁUGA ZDARZEŃ KLAWIATURY, MYSZY ORAZ EKRANU DOTYKOWEGO
+      // =======================================================================
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+          e.preventDefault();
+          input.left = true;
+          btnLeft.classList.add('pressed');
+        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+          e.preventDefault();
+          input.right = true;
+          btnRight.classList.add('pressed');
+        } else if ((e.key === 'Enter' || e.key === ' ') && currentState !== STATE.PLAYING) {
+          e.preventDefault();
+          startGame();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+          input.left = false;
+          btnLeft.classList.remove('pressed');
+        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+          input.right = false;
+          btnRight.classList.remove('pressed');
+        }
+      });
+
+      // Przycisk "Uruchom" w dolnym menu
+      startBtn.addEventListener('click', () => {
+        startGame();
+      });
+
+      // Przycisk wyciszenia dźwięku
+      soundBtn.addEventListener('click', () => {
+        const isMuted = audio.toggleMute();
+        soundBtn.textContent = isMuted ? '🔇' : '🔊';
+      });
+
+      // Obsługa przytrzymania ekranowych przycisków Lewo / Prawo (mysz i dotyk)
+      function bindDirectionButton(btn, directionKey) {
+        const press = (e) => {
+          e.preventDefault();
+          audio.init();
+          input[directionKey] = true;
+          btn.classList.add('pressed');
+        };
+        const release = (e) => {
+          if (e) e.preventDefault();
+          input[directionKey] = false;
+          btn.classList.remove('pressed');
+        };
+
+        btn.addEventListener('mousedown', press);
+        btn.addEventListener('mouseup', release);
+        btn.addEventListener('mouseleave', release);
+        btn.addEventListener('touchstart', press, { passive: false });
+        btn.addEventListener('touchend', release, { passive: false });
+        btn.addEventListener('touchcancel', release, { passive: false });
+      }
+
+      bindDirectionButton(btnLeft, 'left');
+      bindDirectionButton(btnRight, 'right');
+
+      // Reset sterowania po utracie fokusu okna
+      window.addEventListener('blur', () => {
+        input.left = false;
+        input.right = false;
+        btnLeft.classList.remove('pressed');
+        btnRight.classList.remove('pressed');
+      });
+
+      // =======================================================================
+      // 6. GŁÓWNA PĘTLA GRY (60 FPS)
+      // =======================================================================
+      let lastTime = 0;
+
+      function gameLoop(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+        lastTime = timestamp;
+
+        update(dt);
+        render();
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      window.onload = function () {
+        render();
+        requestAnimationFrame(gameLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
